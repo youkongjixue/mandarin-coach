@@ -1,0 +1,12 @@
+{
+  "name": "普通话发音教练",
+  "short_name": "发音教练",
+  "description": "前鼻音/后鼻音专项训练,跟读纠音",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#c00000",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
