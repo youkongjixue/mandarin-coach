@@ -1,4 +1,4 @@
-const CACHE = "mandarin-coach-v3";
+const CACHE = "mandarin-coach-v4";
 const ASSETS = [
   "./index.html",
   "./styles.css",
@@ -6,6 +6,7 @@ const ASSETS = [
   "./data.js",
   "./reader.js",
   "./notes.js",
+  "./rehearse.js",
   "./manifest.webmanifest",
   "./icon.svg"
 ];

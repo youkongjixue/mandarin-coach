@@ -40,10 +40,14 @@ html, body {
   position: sticky;
   top: 0;
   z-index: 10;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
 }
+.tabs::-webkit-scrollbar { display: none; }
 .tab {
-  flex: 1;
-  padding: 13px 2px;
+  flex: 1 0 auto;
+  padding: 13px 16px;
   border: none;
   background: none;
   font-size: 14px;
@@ -277,6 +281,18 @@ main { padding: 16px; max-width: 560px; margin: 0 auto; }
 .arch-date { font-size: 12px; color: var(--muted); margin-top: 2px; }
 .arch-play { background: var(--brand); color: #fff; border: none; border-radius: 9px; padding: 7px 13px; font-size: 14px; font-weight: 600; cursor: pointer; }
 .arch-del { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 9px; padding: 7px 11px; font-size: 13px; cursor: pointer; }
+
+/* 路演陪练 */
+.rec-live { display: flex; align-items: center; gap: 12px; margin: 14px 0 2px; }
+.rec-time { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--brand); }
+.vol-meter { flex: 1; height: 10px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.vol-meter i { display: block; height: 100%; width: 0%; background: var(--ok); transition: width 0.08s linear; }
+.metric-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.metric { background: #fafafa; border-radius: 10px; padding: 10px 6px; text-align: center; }
+.metric .mk { font-size: 12px; color: var(--muted); }
+.metric .mv { font-size: 17px; font-weight: 700; margin-top: 3px; }
+.sugg { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+.sugg-item { font-size: 13.5px; line-height: 1.6; background: #fff8f3; border-left: 3px solid var(--brand); padding: 8px 10px; border-radius: 0 8px 8px 0; }
 
 /* 速记 */
 .note-area {
