@@ -19,6 +19,7 @@
   <nav class="tabs" id="tabs">
     <button class="tab active" data-tab="drill">字词训练</button>
     <button class="tab" data-tab="sentence">句子跟读</button>
+    <button class="tab" data-tab="reader">文档朗读</button>
     <button class="tab" data-tab="stats">我的进度</button>
   </nav>
 
@@ -49,6 +50,36 @@
       </div>
     </section>
 
+    <!-- 文档朗读 -->
+    <section class="panel" id="panel-reader">
+      <div class="card reader-pick">
+        <p class="reader-hint">上传 Word(.docx)或文本(.txt),用标准普通话朗读,可存档反复听。</p>
+        <label class="file-btn">
+          📄 选择文档
+          <input type="file" id="docFile" accept=".docx,.txt,text/plain" hidden />
+        </label>
+        <span class="file-name" id="docName"></span>
+      </div>
+
+      <div class="card reader-player hidden" id="readerPlayer">
+        <input type="text" id="docTitle" class="doc-title" placeholder="给这篇起个名字(便于存档)" />
+        <div class="reader-text" id="readerText"></div>
+        <div class="speed-row">
+          <span>语速</span>
+          <input type="range" id="rate" min="0.6" max="1.2" step="0.05" value="0.9" />
+          <span id="rateVal">0.9×</span>
+        </div>
+        <div class="actions">
+          <button class="btn-rec" id="playDoc">▶ 朗读</button>
+          <button class="btn-play" id="pauseDoc" disabled>⏸ 暂停</button>
+          <button class="btn-listen" id="stopDoc" disabled>■ 停止</button>
+        </div>
+        <button class="ghost save-btn" id="saveDoc">💾 存档,以后反复听</button>
+      </div>
+
+      <div id="archiveArea"></div>
+    </section>
+
     <!-- 进度 -->
     <section class="panel" id="panel-stats">
       <div id="statsArea"></div>
@@ -60,5 +91,6 @@
 
   <script src="data.js"></script>
   <script src="app.js"></script>
+  <script src="reader.js"></script>
 </body>
 </html>
