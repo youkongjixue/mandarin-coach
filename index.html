@@ -20,6 +20,7 @@
     <button class="tab active" data-tab="drill">字词训练</button>
     <button class="tab" data-tab="sentence">句子跟读</button>
     <button class="tab" data-tab="reader">文档朗读</button>
+    <button class="tab" data-tab="notes">速记</button>
     <button class="tab" data-tab="stats">我的进度</button>
   </nav>
 
@@ -80,6 +81,20 @@
       <div id="archiveArea"></div>
     </section>
 
+    <!-- 速记(口述想法) -->
+    <section class="panel" id="panel-notes">
+      <div class="card">
+        <p class="reader-hint">点下面输入框,按 iPhone 键盘上的 🎤 麦克风说话,系统会把你说的话转成文字。可朗读检查、存档、一键复制发给我。</p>
+        <textarea id="noteText" class="note-area" placeholder="在这里口述你的想法 / 改进建议……（点这里 → 按键盘上的 🎤）"></textarea>
+        <div class="actions">
+          <button class="btn-rec" id="noteSave">💾 存档</button>
+          <button class="btn-play" id="noteSpeak">▶ 朗读</button>
+          <button class="btn-listen" id="noteCopy">📋 复制</button>
+        </div>
+      </div>
+      <div id="notesArchive"></div>
+    </section>
+
     <!-- 进度 -->
     <section class="panel" id="panel-stats">
       <div id="statsArea"></div>
@@ -92,5 +107,6 @@
   <script src="data.js"></script>
   <script src="app.js"></script>
   <script src="reader.js"></script>
+  <script src="notes.js"></script>
 </body>
 </html>
