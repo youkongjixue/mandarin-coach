@@ -3,7 +3,12 @@
 /* ============ 能力检测 ============ */
 const hasTTS = "speechSynthesis" in window;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+// iOS Safari 虽暴露 webkitSpeechRecognition,但与录音抢麦克风、会卡死页面且不出结果,
+// 故在 iOS 上一律视为不可用,录音时不启动识别。
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const hasASR = !!SR;
+const asrUsable = hasASR && !isIOS;
 const hasRec = !!(navigator.mediaDevices && window.MediaRecorder);
 
 /* ============ 持久化的练习记录 ============ */
@@ -78,15 +83,26 @@ async function startRecording(onStop) {
   }
 }
 function stopRecording() {
-  if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+  abortRecognition();
+  try {
+    if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+  } catch (e) { /* 停止失败也不阻塞 UI */ }
 }
 
 /* ============ 语音识别(自动判分,辅助) ============ */
-// 返回 Promise<string> 识别到的文本;不支持则 reject
+let activeRecognition = null;
+function abortRecognition() {
+  if (activeRecognition) {
+    try { activeRecognition.abort(); } catch (e) {}
+    activeRecognition = null;
+  }
+}
+// 返回 Promise<string[]> 识别候选;不支持则 reject
 function recognizeOnce() {
   return new Promise((resolve, reject) => {
-    if (!hasASR) { reject("no-asr"); return; }
+    if (!asrUsable) { reject("no-asr"); return; }
     const r = new SR();
+    activeRecognition = r;
     r.lang = "zh-CN";
     r.interimResults = false;
     r.maxAlternatives = 3;
@@ -98,7 +114,7 @@ function recognizeOnce() {
       resolve(alts);
     };
     r.onerror = e => { if (!done) reject(e.error || "asr-error"); };
-    r.onend = () => { if (!done) reject("no-speech"); };
+    r.onend = () => { activeRecognition = null; if (!done) reject("no-speech"); };
     try { r.start(); } catch (e) { reject("start-failed"); }
   });
 }
@@ -194,39 +210,48 @@ function renderDrill() {
   const playBtn = document.getElementById("playBtn");
   const fb = document.getElementById("feedback");
   let recording = false;
+  let busy = false;   // 防止录音启动(等麦克风授权)期间重复点击
+
+  function resetRecBtn() {
+    recording = false;
+    recBtn.classList.remove("recording");
+    recBtn.textContent = "🎙 跟读录音";
+  }
 
   recBtn.onclick = async () => {
+    // 正在录音 → 任何点击都先确保能停下来
+    if (recording) {
+      stopRecording();
+      resetRecBtn();
+      return;
+    }
+    if (busy) return;
     if (!selected) { showBanner("先点上面任意一个字,听标准发音,再录音练它。"); return; }
     const target = selected === "n" ? pair.n : pair.ng;
     const counterpart = selected === "n" ? pair.ng : pair.n;
 
-    if (!recording) {
-      // 同时:录音(用于回放) + 语音识别(用于判分)
-      const ok = await startRecording(url => {
-        playBtn.disabled = false;
-        playBtn.onclick = () => new Audio(url).play();
-      });
-      if (!ok) return;
-      recording = true;
-      recBtn.classList.add("recording");
-      recBtn.textContent = "■ 停止";
-      fb.className = "feedback";
+    busy = true;
+    const ok = await startRecording(url => {
+      playBtn.disabled = false;
+      playBtn.onclick = () => new Audio(url).play();
+    });
+    busy = false;
+    if (!ok) return;
+    recording = true;
+    recBtn.classList.add("recording");
+    recBtn.textContent = "■ 停止";
+    fb.className = "feedback";
 
-      // 并行跑识别(若支持)
-      recognizeASR(target, counterpart, fb);
-    } else {
-      stopRecording();
-      recording = false;
-      recBtn.classList.remove("recording");
-      recBtn.textContent = "🎙 跟读录音";
-    }
+    recognizeASR(target, counterpart, fb);   // 仅在支持的设备上真正识别
   };
 }
 
 function recognizeASR(target, counterpart, fb) {
-  if (!hasASR) {
+  if (!asrUsable) {
     fb.className = "feedback warn show";
-    fb.innerHTML = "本浏览器不支持自动判分。请用「▶ 回放我的」对比标准发音自评(Chrome / 安卓 Chrome 支持自动判分)。";
+    fb.innerHTML = isIOS
+      ? "📱 iPhone 不支持网页自动判分。请录完后点「▶ 回放我的」,和点字听到的标准音对比着听——这是 iPhone 上最准的练法。"
+      : "本浏览器不支持自动判分。请用「▶ 回放我的」对比标准发音自评(Chrome / 安卓 Chrome 支持自动判分)。";
     return;
   }
   recognizeOnce().then(alts => {
@@ -299,29 +324,36 @@ function renderSentence() {
   const sPlay = document.getElementById("sPlay");
   const trans = document.getElementById("sTrans");
   let recording = false;
+  let busy = false;
 
   sRec.onclick = async () => {
-    if (!recording) {
-      const ok = await startRecording(url => {
-        sPlay.disabled = false;
-        sPlay.onclick = () => new Audio(url).play();
-      });
-      if (!ok) return;
-      recording = true;
-      sRec.classList.add("recording");
-      sRec.textContent = "■ 停止";
-      trans.classList.remove("show");
-      if (hasASR) {
-        recognizeOnce().then(alts => {
-          trans.classList.add("show");
-          trans.innerHTML = `<div class="label">识别到你说的是:</div>${alts[0]}<div class="label" style="margin-top:6px">对照上面原句,逐字检查前后鼻音是否一致。</div>`;
-        }).catch(() => {});
-      }
-    } else {
+    if (recording) {
       stopRecording();
       recording = false;
       sRec.classList.remove("recording");
       sRec.textContent = "🎙 跟读";
+      return;
+    }
+    if (busy) return;
+    busy = true;
+    const ok = await startRecording(url => {
+      sPlay.disabled = false;
+      sPlay.onclick = () => new Audio(url).play();
+    });
+    busy = false;
+    if (!ok) return;
+    recording = true;
+    sRec.classList.add("recording");
+    sRec.textContent = "■ 停止";
+    trans.classList.remove("show");
+    if (asrUsable) {
+      recognizeOnce().then(alts => {
+        trans.classList.add("show");
+        trans.innerHTML = `<div class="label">识别到你说的是:</div>${alts[0]}<div class="label" style="margin-top:6px">对照上面原句,逐字检查前后鼻音是否一致。</div>`;
+      }).catch(() => {});
+    } else if (isIOS) {
+      trans.classList.add("show");
+      trans.innerHTML = `<div class="label">📱 录完点「▶ 回放」,和「▶ 听标准」对比着听,检查前后鼻音。</div>`;
     }
   };
 }
@@ -371,8 +403,10 @@ document.getElementById("resetStats").onclick = () => {
 renderDrill();
 renderSentence();
 
-if (!hasASR) {
-  showBanner("提示:自动判分需 Chrome / Edge / 安卓 Chrome。其它浏览器仍可「听标准 + 录音回放」自评。", true);
+if (!asrUsable) {
+  showBanner(isIOS
+    ? "提示:iPhone 上用「听标准 + 录音回放」对比来练(自动判分仅安卓/电脑 Chrome 支持)。"
+    : "提示:自动判分需 Chrome / Edge / 安卓 Chrome。其它浏览器仍可「听标准 + 录音回放」自评。", true);
 }
 
 /* Service Worker:离线可用 */

@@ -1,4 +1,4 @@
-const CACHE = "mandarin-coach-v4";
+const CACHE = "mandarin-coach-v5";
 const ASSETS = [
   "./index.html",
   "./styles.css",
